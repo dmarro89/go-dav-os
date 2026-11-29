@@ -170,6 +170,7 @@ func Init() {
 	lineLen = 0
 	historyPos = -1
 	savedLineLen = 0
+	fatFormatPending = false
 	agentContext = agent.Context{}
 	terminal.Print("Welcome to " + osName + " " + osVersion + "\n")
 	terminal.Print(prompt)
@@ -264,10 +265,24 @@ func FeedRune(r rune) {
 }
 
 var targetLayout string
+var fatFormatPending bool
 
 func execute() {
 	start := trimLeft(0, lineLen)
 	end := trimRight(start, lineLen)
+	if fatFormatPending {
+		fatFormatPending = false
+		if start < end && matchLiteral(start, end, "yes") {
+			if fat16.Format() {
+				terminal.Print("FAT16 Formatted\n")
+			} else {
+				terminal.Print("FAT16 Format Failed\n")
+			}
+		} else {
+			terminal.Print("fatformat: cancelled\n")
+		}
+		return
+	}
 	if agentContext.ConfirmationPending {
 		message := runtimeAgent.ConfirmActionMessage(start < end && matchLiteral(start, end, "yes"), &agentContext)
 		printAgentMessage(message)
@@ -703,11 +718,8 @@ func execute() {
 	}
 
 	if matchLiteral(cmdStart, cmdEnd, "fatformat") {
-		if fat16.Format() {
-			terminal.Print("FAT16 Formatted\n")
-		} else {
-			terminal.Print("FAT16 Format Failed\n")
-		}
+		fatFormatPending = true
+		terminal.Print("Warning: fatformat removes all existing files on the disk.\nConfirm? type: yes (or 'no' to cancel)\n")
 		return
 	}
 
