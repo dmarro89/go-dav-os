@@ -327,6 +327,7 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("agent llm status", ["LLM bridge: unavailable"]),
             ("agent mode llm", ["agent: llm bridge unavailable"]),
             ("agent mode", ["Current planner: deterministic"]),
+            ("fatinit", ["FAT16: Invalid Signature. Run 'fatformat' first (only if you intend to initialize this disk).", "FAT16 Init Failed"]),
             ("fatformat", ["FAT16 Formatted"]),
             ("fatinit", ["FAT16 Initialized"]),
             ("fatcreate test hi", ["File created"]),
