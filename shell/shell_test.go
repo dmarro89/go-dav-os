@@ -1632,7 +1632,7 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 		terminal.ResetOutputForTesting()
 		setLineBuf("run")
 		execute()
-		if got := terminal.OutputForTesting(); got != "Usage: run <program>\n" {
+		if got := terminal.OutputForTesting(); got != "Usage: run <program> (Try: run hello)\n" {
 			t.Fatalf("run missing arg output = %q", got)
 		}
 

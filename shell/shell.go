@@ -857,7 +857,7 @@ func execute() {
 	if matchLiteral(cmdStart, cmdEnd, "run") {
 		a1s, a1e, ok := nextArg(cmdEnd, end)
 		if !ok {
-			terminal.Print("Usage: run <program>\n")
+			terminal.Print("Usage: run <program> (Try: run hello)\n")
 			return
 		}
 
