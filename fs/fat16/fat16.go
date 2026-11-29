@@ -429,25 +429,14 @@ func ReadFile(name *[8]byte, ext *[3]byte, outBuf *[512]byte) (uint32, bool) {
 
 // findFreeCluster finds a free cluster in the FAT (returns 0 if none)
 func findFreeCluster() uint16 {
-	// FAT16: each entry is 2 bytes
-	// Clusters 0 and 1 are reserved, start at 2
-	entriesPerSector := 256 // 512 / 2
+	maxCluster := MaxCluster(uint32(TotSec16), dataStart, SecPerClust)
 
 	for sec := uint32(0); sec < uint32(FatSz16); sec++ {
 		if !ata.ReadSector(fatStart+sec, &fatBuf) {
 			return 0
 		}
-
-		for i := 0; i < entriesPerSector; i++ {
-			cluster := sec*256 + uint32(i)
-			if cluster < 2 {
-				continue // Reserved
-			}
-
-			entry := uint16(fatBuf[i*2]) | uint16(fatBuf[i*2+1])<<8
-			if entry == 0x0000 {
-				return uint16(cluster)
-			}
+		if cluster, ok := FindFreeClusterInSector(fatBuf[:], sec, maxCluster); ok {
+			return cluster
 		}
 	}
 	return 0

@@ -111,3 +111,53 @@ func TestCheckEntry(t *testing.T) {
 		})
 	}
 }
+
+func TestFindFreeClusterInSector(t *testing.T) {
+	allUsedSector := func() []byte {
+		sec := make([]byte, 512)
+		for i := 0; i < 256; i++ {
+			sec[i*2] = 0xFF
+			sec[i*2+1] = 0xFF
+		}
+		return sec
+	}
+
+	t.Run("skips reserved clusters 0 and 1", func(t *testing.T) {
+		sec := make([]byte, 512)
+		got, ok := FindFreeClusterInSector(sec, 0, 100)
+		if !ok || got != 2 {
+			t.Fatalf("got (%d, %v), want (2, true)", got, ok)
+		}
+	})
+
+	t.Run("allows cluster equal to maxCluster", func(t *testing.T) {
+		sec := allUsedSector()
+		// Cluster 5 in sector 0
+		sec[5*2] = 0x00
+		sec[5*2+1] = 0x00
+		got, ok := FindFreeClusterInSector(sec, 0, 5)
+		if !ok || got != 5 {
+			t.Fatalf("got (%d, %v), want (5, true)", got, ok)
+		}
+	})
+
+	t.Run("rejects free cluster past maxCluster", func(t *testing.T) {
+		sec := allUsedSector()
+		// Cluster 6 in sector 0, but maxCluster is 5
+		sec[6*2] = 0x00
+		sec[6*2+1] = 0x00
+		got, ok := FindFreeClusterInSector(sec, 0, 5)
+		if ok || got != 0 {
+			t.Fatalf("got (%d, %v), want (0, false)", got, ok)
+		}
+	})
+
+	t.Run("rejects cluster above uint16 range", func(t *testing.T) {
+		sec := make([]byte, 512)
+		// sec=256 starts at cluster 65536 (past uint16 max and 0xFFF6)
+		got, ok := FindFreeClusterInSector(sec, 256, 0xFFF6)
+		if ok || got != 0 {
+			t.Fatalf("got (%d, %v), want (0, false)", got, ok)
+		}
+	})
+}

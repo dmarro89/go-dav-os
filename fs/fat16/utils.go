@@ -66,3 +66,27 @@ func CheckEntry(cluster uint16, size uint32, maxCluster uint16) (readData bool, 
 	}
 	return true, true
 }
+
+// FindFreeClusterInSector scans a 512-byte FAT16 sector for the first free
+// cluster (0x0000 entry) in 2..maxCluster, rejecting indices above maxCluster
+// before narrowing to uint16.
+func FindFreeClusterInSector(sector []byte, sec uint32, maxCluster uint16) (uint16, bool) {
+	const entriesPerSector = 256
+	if len(sector) < entriesPerSector*2 {
+		return 0, false
+	}
+	for i := 0; i < entriesPerSector; i++ {
+		cluster := sec*entriesPerSector + uint32(i)
+		if cluster < 2 {
+			continue
+		}
+		if cluster > uint32(maxCluster) {
+			return 0, false
+		}
+		entry := uint16(sector[i*2]) | uint16(sector[i*2+1])<<8
+		if entry == 0x0000 {
+			return uint16(cluster), true
+		}
+	}
+	return 0, false
+}
