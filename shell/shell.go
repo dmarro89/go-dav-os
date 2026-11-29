@@ -1161,7 +1161,7 @@ func printAgentMessage(message agent.MessageKind) {
 	case agent.MessageActionDataInvalid:
 		terminal.Print("agent: action data is invalid")
 	case agent.MessageConfirmationRequired:
-		terminal.Print("This action may remove data.\nConfirm? type: yes")
+		terminal.Print("This action may remove data.\nConfirm? type: yes (or 'no' to cancel)")
 	case agent.MessageActionCancelled:
 		terminal.Print("agent: action cancelled")
 	case agent.MessageExecutorNotConfigured:
