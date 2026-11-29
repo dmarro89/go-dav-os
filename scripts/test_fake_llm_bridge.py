@@ -112,6 +112,9 @@ class FakeLLMBridgeTest(unittest.TestCase):
             ("file", "list_files", []),
             ("show files?", "list_files", []),
             ("list files named delete.txt", "list_files", []),
+            ("list files named version.txt", "list_files", []),
+            ("show files in delete.txt", "list_files", []),
+            ("show files_", "read_file", ["files_"]),
             ("delete files", "delete_file", ["files"]),
         ):
             with self.subTest(input=input_text):

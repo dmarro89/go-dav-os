@@ -1,6 +1,11 @@
 package agent
 
 func deterministicPlan(input []byte, _ *Context) PlanningResult {
+	// A leading list intent wins over keywords inside file names: "list files
+	// named version.txt" and "show files in delete.txt" are listings.
+	if startsWithList(input) || (containsToken(input, "show") && showAsksForList(input)) {
+		return successfulPlan(singleActionPlan(PlannerModeDeterministic, IntentListFiles, ActionListFiles, RiskSafe))
+	}
 	if containsToken(input, "help") || containsToken(input, "commands") || contains(input, "what can you do") {
 		return successfulPlan(singleActionPlan(PlannerModeDeterministic, IntentShowHelp, ActionShowHelp, RiskSafe))
 	}
@@ -19,9 +24,6 @@ func deterministicPlan(input []byte, _ *Context) PlanningResult {
 	if containsToken(input, "mode") {
 		return singleTargetPlan(PlannerModeDeterministic, IntentSetMode, ActionSetMode, RiskSafe, input)
 	}
-	if startsWithList(input) {
-		return successfulPlan(singleActionPlan(PlannerModeDeterministic, IntentListFiles, ActionListFiles, RiskSafe))
-	}
 	if containsToken(input, "delete") || containsToken(input, "remove") {
 		return singleTargetPlan(PlannerModeDeterministic, IntentDeleteFile, ActionDeleteFile, RiskRisky, input)
 	}
@@ -32,10 +34,6 @@ func deterministicPlan(input []byte, _ *Context) PlanningResult {
 		return singleTargetPlan(PlannerModeDeterministic, IntentStatFile, ActionStatFile, RiskSafe, input)
 	}
 	if containsToken(input, "show") {
-		// "show files" asks for a listing while "show files.txt" names a file.
-		if showAsksForList(input) {
-			return successfulPlan(singleActionPlan(PlannerModeDeterministic, IntentListFiles, ActionListFiles, RiskSafe))
-		}
 		planning := singleTargetPlan(PlannerModeDeterministic, IntentReadFile, ActionReadFile, RiskSafe, input)
 		if !planning.OK || planning.Plan.Actions[0].TargetLen > 0 {
 			return planning
@@ -120,8 +118,9 @@ func isPlannerWordByte(c byte) bool {
 }
 
 // showAsksForList reports whether a whitespace-separated token after "show" is
-// a bare list keyword. Word bytes alone cannot tell "files" from "files.txt",
-// so the tokens are split on whitespace instead.
+// a bare list keyword. Tokens are split on whitespace so "files" stays
+// distinct from "files.txt", and only sentence punctuation is trimmed from
+// the end so filename characters such as "_" survive.
 func showAsksForList(input []byte) bool {
 	seenShow := false
 	for i := 0; i < len(input); {
@@ -134,7 +133,7 @@ func showAsksForList(input []byte) bool {
 			j++
 		}
 		end := j
-		for end > i && !isPlannerWordByte(input[end-1]) {
+		for end > i && isSentencePunct(input[end-1]) {
 			end--
 		}
 		if seenShow && isListWord(input, i, end) {
@@ -144,6 +143,16 @@ func showAsksForList(input []byte) bool {
 			seenShow = true
 		}
 		i = j
+	}
+	return false
+}
+
+// isSentencePunct reports whether c is terminal sentence punctuation. These
+// characters cannot appear in FAT file names, unlike "_" or "-".
+func isSentencePunct(c byte) bool {
+	switch c {
+	case '.', ',', ';', ':', '?', '"':
+		return true
 	}
 	return false
 }

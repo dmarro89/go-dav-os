@@ -68,6 +68,10 @@ def contains_raw_execution_field(value):
 def map_input(input_text):
     text = lower_ascii(input_text)
 
+    # A leading list intent wins over keywords inside file names: "list files
+    # named version.txt" and "show files in delete.txt" are listings.
+    if starts_with_list(text) or (contains_token(text, "show") and show_asks_for_list(text)):
+        return "list_files", "list_files", [], "safe", "Matched request to list files."
     if contains_token(text, "memorymap") or (contains_token(text, "memory") and contains_token(text, "map")):
         return (
             "show_memory_map",
@@ -82,8 +86,6 @@ def map_input(input_text):
         return "show_ticks", "show_ticks", [], "safe", "Matched request to show PIT ticks."
     if contains_token(text, "history"):
         return "show_history", "show_history", [], "safe", "Matched request to show Agent history."
-    if starts_with_list(text):
-        return "list_files", "list_files", [], "safe", "Matched request to list files."
     if contains_token(text, "delete") or contains_token(text, "remove"):
         target = last_token(input_text)
         if target:
@@ -103,9 +105,6 @@ def map_input(input_text):
         if target:
             return "stat_file", "stat_file", [target], "safe", "Matched stat request for file " + target + "."
     if contains_token(text, "show"):
-        # "show files" asks for a listing while "show files.txt" names a file.
-        if show_asks_for_list(text):
-            return "list_files", "list_files", [], "safe", "Matched request to list files."
         target = last_token(input_text)
         if target and lower_ascii(target) != "show":
             return "read_file", "read_file", [target], "safe", "Matched show request for file " + target + "."
@@ -180,11 +179,11 @@ def last_token(text):
 
 def show_asks_for_list(text):
     # Whitespace-separated tokens keep "files" distinct from "files.txt";
-    # trailing sentence punctuation is dropped so "files?" still lists.
+    # only sentence punctuation is trimmed so filename characters such as
+    # "_" survive.
     seen_show = False
     for part in text.split():
-        while part and not part[-1].isalnum():
-            part = part[:-1]
+        part = part.rstrip('.,;:?"')
         if seen_show and part in {"ls", "list", "file", "files"}:
             return True
         if part == "show":

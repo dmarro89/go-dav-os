@@ -576,6 +576,8 @@ func TestDeterministicPlannerRecognizesHelpAndDefaultsSafely(t *testing.T) {
 		{input: "show files in showcase", intent: IntentListFiles, action: ActionListFiles},
 		{input: "show files?", intent: IntentListFiles, action: ActionListFiles},
 		{input: "list files named delete.txt", intent: IntentListFiles, action: ActionListFiles},
+		{input: "list files named version.txt", intent: IntentListFiles, action: ActionListFiles},
+		{input: "show files in delete.txt", intent: IntentListFiles, action: ActionListFiles},
 	}
 
 	for _, tt := range tests {
@@ -672,6 +674,7 @@ func TestDeterministicPlannerDoesNotMisreadFilenamesAsListRequests(t *testing.T)
 		{input: "show files.txt", intent: IntentReadFile, action: ActionReadFile, risk: RiskSafe, target: "files.txt"},
 		{input: "read files", intent: IntentReadFile, action: ActionReadFile, risk: RiskSafe, target: "files"},
 		{input: "delete notes_files", intent: IntentDeleteFile, action: ActionDeleteFile, risk: RiskRisky, target: "notes_files"},
+		{input: "show files_", intent: IntentReadFile, action: ActionReadFile, risk: RiskSafe, target: "files_"},
 	}
 
 	for _, tt := range tests {
