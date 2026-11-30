@@ -781,6 +781,8 @@ func execute() {
 			terminal.Print("FAT16: Root directory full\n")
 		case fat16.ErrInvalidName:
 			terminal.Print("FAT16: Invalid filename\n")
+		case fat16.ErrDiskIO:
+			terminal.Print("FAT16: Disk I/O error\n")
 		default:
 			terminal.Print("Failed to create file\n")
 		}
@@ -823,8 +825,12 @@ func execute() {
 				terminal.Print("FAT16: Not initialized\n")
 			case fat16.ErrInvalidName:
 				terminal.Print("FAT16: Invalid filename\n")
-			default:
+			case fat16.ErrDiskIO:
+				terminal.Print("FAT16: Disk I/O error\n")
+			case fat16.ErrFileNotFound:
 				terminal.Print("File not found\n")
+			default:
+				terminal.Print("Failed to read file\n")
 			}
 			return
 		}

@@ -251,11 +251,9 @@ func ListDir() {
 // CreateFileWithErr creates a file in the root directory and returns an error code
 func CreateFileWithErr(name *[8]byte, ext *[3]byte, data *[512]byte, dataLen uint32) int {
 	if !initialized {
-		terminal.Print("FAT16: Not initialized\n")
 		return ErrNotInitialized
 	}
 	if name == nil || name[0] == ' ' || name[0] == 0 {
-		terminal.Print("FAT16: Invalid filename\n")
 		return ErrInvalidName
 	}
 
@@ -297,22 +295,19 @@ func CreateFileWithErr(name *[8]byte, ext *[3]byte, data *[512]byte, dataLen uin
 				}
 			}
 			if match {
-				terminal.Print("FAT16: File already exists\n")
 				return ErrFileExists
 			}
 		}
 	}
 
 	// Find free cluster in FAT
-	cluster := findFreeCluster()
-	if cluster == 0 {
-		terminal.Print("FAT16: No free clusters\n")
-		return ErrNoFreeClusters
+	cluster, freeErr := findFreeCluster()
+	if freeErr != StatusOK {
+		return freeErr
 	}
 
 	// Mark cluster as end-of-chain in FAT
 	if !setFATEntry(cluster, 0xFFFF) {
-		terminal.Print("FAT16: FAT write error\n")
 		return ErrDiskIO
 	}
 
@@ -339,7 +334,6 @@ func CreateFileWithErr(name *[8]byte, ext *[3]byte, data *[512]byte, dataLen uin
 	}
 
 	if !entryFound {
-		terminal.Print("FAT16: Root directory full\n")
 		return ErrDirectoryFull
 	}
 
@@ -401,11 +395,9 @@ func CreateFile(name *[8]byte, ext *[3]byte, data *[512]byte, dataLen uint32) bo
 // ReadFileWithErr reads a file by name into the provided buffer and returns size and an error code
 func ReadFileWithErr(name *[8]byte, ext *[3]byte, outBuf *[512]byte) (uint32, int) {
 	if !initialized {
-		terminal.Print("FAT16: Not initialized\n")
 		return 0, ErrNotInitialized
 	}
 	if name == nil || name[0] == ' ' || name[0] == 0 {
-		terminal.Print("FAT16: Invalid filename\n")
 		return 0, ErrInvalidName
 	}
 
@@ -468,15 +460,17 @@ func ReadFile(name *[8]byte, ext *[3]byte, outBuf *[512]byte) (uint32, bool) {
 	return size, errCode == StatusOK
 }
 
-// findFreeCluster finds a free cluster in the FAT (returns 0 if none)
-func findFreeCluster() uint16 {
+// findFreeCluster finds a free cluster in the FAT. It returns ErrNoFreeClusters
+// only when the whole FAT was scanned and is full, and ErrDiskIO when a FAT
+// sector could not be read.
+func findFreeCluster() (uint16, int) {
 	// FAT16: each entry is 2 bytes
 	// Clusters 0 and 1 are reserved, start at 2
 	entriesPerSector := 256 // 512 / 2
 
 	for sec := uint32(0); sec < uint32(FatSz16); sec++ {
 		if !ata.ReadSector(fatStart+sec, &fatBuf) {
-			return 0
+			return 0, ErrDiskIO
 		}
 
 		for i := 0; i < entriesPerSector; i++ {
@@ -487,11 +481,11 @@ func findFreeCluster() uint16 {
 
 			entry := uint16(fatBuf[i*2]) | uint16(fatBuf[i*2+1])<<8
 			if entry == 0x0000 {
-				return uint16(cluster)
+				return uint16(cluster), StatusOK
 			}
 		}
 	}
-	return 0
+	return 0, ErrNoFreeClusters
 }
 
 // setFATEntry sets a FAT entry value
