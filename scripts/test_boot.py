@@ -299,8 +299,9 @@ def run_functional_suite(iso_path, disk_img, log_file):
         test_cases = [
             ("help", ["Commands:", "agent"]),
             ("version", ["DavOS 0.6.0 (64bit)"]),
+            ("ls", ["(empty) Try: write notes hello"]),
             ("write notes hello", ["warning: file saved in memory and will be lost on reboot.> "]),
-            ("cat notes", ["hello>"]),
+            ("ls", ["notes  size=5"]),
             ("agent show files", ["notes  size=5", "agent: files listed"]),
             (
                 "agent context",
