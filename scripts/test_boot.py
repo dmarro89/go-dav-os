@@ -140,10 +140,18 @@ def wait_for_boot(process, log_file):
     print("Boot successful.")
 
 
-def send_shell_command(process, cmd_text):
+# QEMU sendkey names physical US keys, so punctuation depends on the guest layout.
+PUNCTUATION_KEYS = {
+    "us": {".": "dot", "-": "minus", "_": "shift-minus"},
+    "it": {".": "dot", "-": "slash", "_": "shift-slash"},
+}
+
+
+def send_shell_command(process, cmd_text, keys=None):
     print(f"Sending '{cmd_text}' command via QEMU monitor...")
+    keys = {" ": "spc", **(keys or {})}
     for ch in cmd_text:
-        key = "spc" if ch == " " else ch
+        key = keys.get(ch, ch)
         try:
             process.stdin.write(f"sendkey {key}\n")
             process.stdin.flush()
@@ -196,9 +204,9 @@ def run_agent_transport_probe(process, log_file, serial_socket):
             probe.stderr.close()
 
 
-def run_shell_case(process, log_file, command, *expected_outputs, timeout=6):
+def run_shell_case(process, log_file, command, *expected_outputs, timeout=6, keys=None):
     offset = os.path.getsize(log_file)
-    send_shell_command(process, command)
+    send_shell_command(process, command, keys)
     for expected in expected_outputs:
         if not check_log_for(expected, log_file, timeout=timeout, offset=offset):
             fail_with_log(
@@ -253,7 +261,7 @@ def run_agent_bridge_suite(process, log_file, serial_socket):
 
         bridge_case("agent llm status", "LLM bridge: available", "Provider: fake")
         bridge_case("agent mode llm", "Planner switched to: llm")
-        run_shell_case(process, log_file, "write notes keep", "ok> ")
+        run_shell_case(process, log_file, "write notes keep", "warning: file saved in memory and will be lost on reboot.> ")
         bridge_case("agent ask show me the files", "notes  size=4", "agent: files listed")
         bridge_case("agent ask tell me a joke", "agent: no allowed action matched")
         bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes")
@@ -299,8 +307,9 @@ def run_functional_suite(iso_path, disk_img, log_file):
         test_cases = [
             ("help", ["Commands:", "agent"]),
             ("version", ["DavOS 0.6.0 (64bit)"]),
-            ("write notes hi", ["ok> "]),
-            ("agent show files", ["notes  size=2", "agent: files listed"]),
+            ("write notes hello", ["warning: file saved in memory and will be lost on reboot.> "]),
+            ("cat notes", ["hello>"]),
+            ("agent show files", ["notes  size=5", "agent: files listed"]),
             (
                 "agent context",
                 [
@@ -317,8 +326,8 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("agent show version", ["DavOS 0.6.0 (64bit)", "agent: version shown"]),
             ("agent show ticks", ["agent: ticks shown"]),
             ("agent show memorymap", ["base=0x", "agent: memory map shown"]),
-            ("agent read notes", ["hi", "agent: file read"]),
-            ("agent stat notes", ["page=0x", "size=2", "agent: file stat"]),
+            ("agent read notes", ["hello", "agent: file read"]),
+            ("agent stat notes", ["page=0x", "size=5", "agent: file stat"]),
             ("agent delete notes", ["Agent understood: delete file \"notes\"", "This action may remove data.", "Confirm? type: yes"]),
             ("yes", ["ok> "]),
             ("agent show files", ["agent: no files"]),
@@ -327,6 +336,7 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("agent llm status", ["LLM bridge: unavailable"]),
             ("agent mode llm", ["agent: llm bridge unavailable"]),
             ("agent mode", ["Current planner: deterministic"]),
+            ("fatinit", ["FAT16: Invalid Signature. Run 'fatformat' first (only if you intend to initialize this disk).", "FAT16 Init Failed"]),
             ("fatformat", ["Warning: fatformat removes all existing files on the disk.", "Confirm? type: yes"]),
             ("no", ["fatformat: cancelled"]),
             ("fatformat", ["Confirm? type: yes"]),
@@ -345,6 +355,7 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("layout", ["current layout:"]),
             ("layout us", ["layout: switched to us"]),
             ("layout it", ["layout: switched to it"]),
+            ("run", ["Usage: run <program> (Try: run hello)"]),
             ("run hello", ["hello from userland", "Process exited with status 0"]),
         ]
 
@@ -352,6 +363,13 @@ def run_functional_suite(iso_path, disk_img, log_file):
             run_shell_case(process, log_file, cmd_text, *expected_outputs)
 
         run_history_navigation_case(process, log_file)
+
+        for name, keys in PUNCTUATION_KEYS.items():
+            run_shell_case(process, log_file, f"layout {name}", f"layout: switched to {name}")
+            run_shell_case(process, log_file, "echo a.b-c_d", "a.b-c_d> ", keys=keys)
+            run_shell_case(process, log_file, "write notes.txt hello", "ok> ", keys=keys)
+            run_shell_case(process, log_file, "cat notes.txt", "hello> ", keys=keys)
+            run_shell_case(process, log_file, "rm notes.txt", "ok> ", keys=keys)
 
         run_agent_bridge_suite(process, log_file, serial_socket)
     finally:

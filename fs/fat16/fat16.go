@@ -41,7 +41,7 @@ func Init() bool {
 
 	// Check signature 0x55 0xAA at 510
 	if fatBuf[510] != 0x55 || fatBuf[511] != 0xAA {
-		terminal.Print("FAT16: Invalid Signature. Run 'fat_format' first.\n")
+		terminal.Print("FAT16: Invalid Signature. Run 'fatformat' first (only if you intend to initialize this disk).\n")
 		initialized = false
 		return false
 	}

@@ -549,7 +549,7 @@ func execute() {
 			return
 		}
 
-		terminal.Print("ok\n")
+		terminal.Print("warning: file saved in memory and will be lost on reboot.\n")
 		return
 	}
 
@@ -869,7 +869,7 @@ func execute() {
 	if matchLiteral(cmdStart, cmdEnd, "run") {
 		a1s, a1e, ok := nextArg(cmdEnd, end)
 		if !ok {
-			terminal.Print("Usage: run <program>\n")
+			terminal.Print("Usage: run <program> (Try: run hello)\n")
 			return
 		}
 
