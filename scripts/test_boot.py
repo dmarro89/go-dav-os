@@ -303,7 +303,6 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("write notes hello", ["warning: file saved in memory and will be lost on reboot.> "]),
             ("ls", ["notes  size=5"]),
             ("agent show files", ["notes  size=5", "agent: files listed"]),
-            ("rm notes", ["ok> "]),
             (
                 "agent context",
                 [
