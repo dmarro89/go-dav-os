@@ -337,6 +337,7 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("layout", ["current layout:"]),
             ("layout us", ["layout: switched to us"]),
             ("layout it", ["layout: switched to it"]),
+            ("run", ["Usage: run <program> (Try: run hello)"]),
             ("run hello", ["hello from userland", "Process exited with status 0"]),
         ]
 
