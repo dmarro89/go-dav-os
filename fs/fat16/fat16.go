@@ -14,6 +14,7 @@ var (
 	NumFATs     uint8
 	RootEntCnt  uint16
 	TotSec16    uint16
+	TotSec      uint32
 	FatSz16     uint16
 
 	// Computed Offsets (LBA)
@@ -52,6 +53,7 @@ func Init() bool {
 	NumFATs = fatBuf[16]
 	RootEntCnt = uint16(fatBuf[17]) | uint16(fatBuf[18])<<8
 	TotSec16 = uint16(fatBuf[19]) | uint16(fatBuf[20])<<8
+	TotSec = ResolveTotSec(TotSec16, fatBuf[:])
 	FatSz16 = uint16(fatBuf[22]) | uint16(fatBuf[23])<<8
 
 	if BytesPerSec != 512 {
@@ -363,7 +365,7 @@ func CreateFile(name *[8]byte, ext *[3]byte, data *[512]byte, dataLen uint32) bo
 	}
 
 	// Write data to cluster
-	dataSector := clusterToSector(cluster)
+	dataSector := ClusterToSector(dataStart, SecPerClust, cluster)
 	// Copy data to fatBuf
 	for i := 0; i < 512; i++ {
 		if uint32(i) < dataLen {
@@ -401,32 +403,24 @@ func ReadFile(name *[8]byte, ext *[3]byte, outBuf *[512]byte) (uint32, bool) {
 			if firstByte == 0xE5 {
 				continue
 			}
-
-			// Compare name
-			match := true
-			for j := 0; j < 8; j++ {
-				if fatBuf[off+j] != name[j] {
-					match = false
-					break
-				}
-			}
-			if match {
-				for j := 0; j < 3; j++ {
-					if fatBuf[off+8+j] != ext[j] {
-						match = false
-						break
-					}
-				}
+			if !IsRegularFileEntry(fatBuf[off : off+32]) {
+				continue
 			}
 
-			if match {
+			if MatchName(fatBuf[off:off+32], name, ext) {
 				// Found! Get cluster and size
-				cluster := uint16(fatBuf[off+26]) | uint16(fatBuf[off+27])<<8
-				size := uint32(fatBuf[off+28]) | uint32(fatBuf[off+29])<<8 |
-					uint32(fatBuf[off+30])<<16 | uint32(fatBuf[off+31])<<24
+				cluster, size := ParseEntry(fatBuf[off : off+32])
+				maxCluster := MaxCluster(TotSec, dataStart, SecPerClust)
+				readData, ok := CheckEntry(cluster, size, maxCluster)
+				if !ok {
+					return 0, false
+				}
+				if !readData {
+					return 0, true
+				}
 
 				// Read data from cluster
-				dataSector := clusterToSector(cluster)
+				dataSector := ClusterToSector(dataStart, SecPerClust, cluster)
 				if !ata.ReadSector(dataSector, outBuf) {
 					return 0, false
 				}
@@ -440,25 +434,14 @@ func ReadFile(name *[8]byte, ext *[3]byte, outBuf *[512]byte) (uint32, bool) {
 
 // findFreeCluster finds a free cluster in the FAT (returns 0 if none)
 func findFreeCluster() uint16 {
-	// FAT16: each entry is 2 bytes
-	// Clusters 0 and 1 are reserved, start at 2
-	entriesPerSector := 256 // 512 / 2
+	maxCluster := MaxCluster(TotSec, dataStart, SecPerClust)
 
 	for sec := uint32(0); sec < uint32(FatSz16); sec++ {
 		if !ata.ReadSector(fatStart+sec, &fatBuf) {
 			return 0
 		}
-
-		for i := 0; i < entriesPerSector; i++ {
-			cluster := sec*256 + uint32(i)
-			if cluster < 2 {
-				continue // Reserved
-			}
-
-			entry := uint16(fatBuf[i*2]) | uint16(fatBuf[i*2+1])<<8
-			if entry == 0x0000 {
-				return uint16(cluster)
-			}
+		if cluster, ok := FindFreeClusterInSector(fatBuf[:], sec, maxCluster); ok {
+			return cluster
 		}
 	}
 	return 0
@@ -489,6 +472,3 @@ func setFATEntry(cluster uint16, value uint16) bool {
 }
 
 // clusterToSector converts a cluster number to LBA sector
-func clusterToSector(cluster uint16) uint32 {
-	return dataStart + uint32(cluster-2)*uint32(SecPerClust)
-}
