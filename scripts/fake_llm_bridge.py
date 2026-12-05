@@ -177,11 +177,7 @@ def last_token(text):
     return token
 
 
-COMMAND_WORDS = {
-    "ls", "list", "delete", "remove", "read", "cat", "stat", "status",
-    "show", "help", "commands", "version", "ticks", "history", "memorymap",
-    "mode",
-}
+POLITE_WORDS = {"please", "can", "could", "would", "you", "kindly"}
 
 
 def show_asks_for_list(text):
@@ -205,13 +201,14 @@ def show_asks_for_list(text):
 
 
 def starts_with_list(text):
-    # The first command verb decides the intent; polite prefixes are skipped,
-    # so "please list files in delete.txt" lists instead of treating a
-    # keyword inside the file name as the action.
+    # An optional polite request prefix may precede the list command, but any
+    # other leading word means "list" is a noun rather than a command, as in
+    # "give me a list of history entries".
     for part in text.split():
         part = part.rstrip('.,;:?"')
-        if part in COMMAND_WORDS:
-            return part in {"list", "ls"}
+        if part in POLITE_WORDS:
+            continue
+        return part in {"list", "ls"}
     return False
 
 

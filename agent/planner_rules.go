@@ -164,49 +164,43 @@ func isSentencePunct(c byte) bool {
 	return false
 }
 
-// startsWithList reports whether the first command verb in the input is a
-// list command. Polite prefixes are skipped, so "please list files in
-// delete.txt" lists instead of treating a keyword inside the file name as
-// the action.
+// startsWithList reports whether the input leads with a list command. An
+// optional polite request prefix may precede it, but any other leading word
+// means "list" is a noun rather than a command, as in "give me a list of
+// history entries".
 func startsWithList(input []byte) bool {
-	for i := 0; i < len(input); {
-		if isPlannerSpace(input[i]) {
+	i := 0
+	for i < len(input) {
+		for i < len(input) && isPlannerSpace(input[i]) {
 			i++
-			continue
 		}
 		j := i
 		for j < len(input) && !isPlannerSpace(input[j]) {
 			j++
 		}
+		if i == j {
+			break
+		}
 		end := j
 		for end > i && isSentencePunct(input[end-1]) {
 			end--
 		}
-		if isCommandWord(input, i, end) {
-			return tokenEquals(input, i, end, "list") || tokenEquals(input, i, end, "ls")
+		if isPoliteWord(input, i, end) {
+			i = j
+			continue
 		}
-		i = j
+		return tokenEquals(input, i, end, "list") || tokenEquals(input, i, end, "ls")
 	}
 	return false
 }
 
-func isCommandWord(text []byte, start, end int) bool {
-	return tokenEquals(text, start, end, "ls") ||
-		tokenEquals(text, start, end, "list") ||
-		tokenEquals(text, start, end, "delete") ||
-		tokenEquals(text, start, end, "remove") ||
-		tokenEquals(text, start, end, "read") ||
-		tokenEquals(text, start, end, "cat") ||
-		tokenEquals(text, start, end, "stat") ||
-		tokenEquals(text, start, end, "status") ||
-		tokenEquals(text, start, end, "show") ||
-		tokenEquals(text, start, end, "help") ||
-		tokenEquals(text, start, end, "commands") ||
-		tokenEquals(text, start, end, "version") ||
-		tokenEquals(text, start, end, "ticks") ||
-		tokenEquals(text, start, end, "history") ||
-		tokenEquals(text, start, end, "memorymap") ||
-		tokenEquals(text, start, end, "mode")
+func isPoliteWord(text []byte, start, end int) bool {
+	return tokenEquals(text, start, end, "please") ||
+		tokenEquals(text, start, end, "can") ||
+		tokenEquals(text, start, end, "could") ||
+		tokenEquals(text, start, end, "would") ||
+		tokenEquals(text, start, end, "you") ||
+		tokenEquals(text, start, end, "kindly")
 }
 
 func isListWord(text []byte, start, end int) bool {

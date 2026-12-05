@@ -118,6 +118,8 @@ class FakeLLMBridgeTest(unittest.TestCase):
             ("delete files", "delete_file", ["files"]),
             ("please list files in delete.txt", "list_files", []),
             ("show the list of history entries", "show_history", []),
+            ("can you give me a list of history entries", "show_history", []),
+            ("can you list files in delete.txt", "list_files", []),
         ):
             with self.subTest(input=input_text):
                 response = self.plan(input_text)
