@@ -578,6 +578,9 @@ func TestDeterministicPlannerRecognizesHelpAndDefaultsSafely(t *testing.T) {
 		{input: "list files named delete.txt", intent: IntentListFiles, action: ActionListFiles},
 		{input: "list files named version.txt", intent: IntentListFiles, action: ActionListFiles},
 		{input: "show files in delete.txt", intent: IntentListFiles, action: ActionListFiles},
+		{input: "please list files in delete.txt", intent: IntentListFiles, action: ActionListFiles},
+		{input: "show the list of commands", intent: IntentShowHelp, action: ActionShowHelp},
+		{input: "show the list of history entries", intent: IntentShowHistory, action: ActionShowHistory},
 	}
 
 	for _, tt := range tests {

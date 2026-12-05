@@ -177,24 +177,42 @@ def last_token(text):
     return token
 
 
+COMMAND_WORDS = {
+    "ls", "list", "delete", "remove", "read", "cat", "stat", "status",
+    "show", "help", "commands", "version", "ticks", "history", "memorymap",
+    "mode",
+}
+
+
 def show_asks_for_list(text):
-    # Whitespace-separated tokens keep "files" distinct from "files.txt";
-    # only sentence punctuation is trimmed so filename characters such as
-    # "_" survive.
+    # "files" and "file" are file-list objects anywhere after "show", while
+    # "ls" and "list" only count immediately after it — in "show the list of
+    # commands" the word "list" is a noun, not a file-list request. Tokens are
+    # split on whitespace so "files" stays distinct from "files.txt", and
+    # only sentence punctuation is trimmed so "_" survives.
     seen_show = False
+    after_show = False
     for part in text.split():
         part = part.rstrip('.,;:?"')
-        if seen_show and part in {"ls", "list", "file", "files"}:
+        if seen_show and part in {"file", "files"}:
             return True
-        if part == "show":
+        if after_show and part in {"ls", "list", "file", "files"}:
+            return True
+        after_show = part == "show"
+        if after_show:
             seen_show = True
     return False
 
 
 def starts_with_list(text):
-    # A leading list command wins over action keywords inside file names.
-    parts = text.split()
-    return bool(parts) and parts[0] in {"list", "ls"}
+    # The first command verb decides the intent; polite prefixes are skipped,
+    # so "please list files in delete.txt" lists instead of treating a
+    # keyword inside the file name as the action.
+    for part in text.split():
+        part = part.rstrip('.,;:?"')
+        if part in COMMAND_WORDS:
+            return part in {"list", "ls"}
+    return False
 
 
 if __name__ == "__main__":

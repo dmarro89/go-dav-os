@@ -117,12 +117,15 @@ func isPlannerWordByte(c byte) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
 }
 
-// showAsksForList reports whether a whitespace-separated token after "show" is
-// a bare list keyword. Tokens are split on whitespace so "files" stays
-// distinct from "files.txt", and only sentence punctuation is trimmed from
-// the end so filename characters such as "_" survive.
+// showAsksForList reports whether "show" introduces a file-list request.
+// "files" and "file" are file-list objects anywhere after "show", while "ls"
+// and "list" only count immediately after it — in "show the list of commands"
+// the word "list" is a noun, not a file-list request. Tokens are split on
+// whitespace so "files" stays distinct from "files.txt", and only sentence
+// punctuation is trimmed so filename characters such as "_" survive.
 func showAsksForList(input []byte) bool {
 	seenShow := false
+	afterShow := false
 	for i := 0; i < len(input); {
 		if isPlannerSpace(input[i]) {
 			i++
@@ -136,10 +139,14 @@ func showAsksForList(input []byte) bool {
 		for end > i && isSentencePunct(input[end-1]) {
 			end--
 		}
-		if seenShow && isListWord(input, i, end) {
+		if seenShow && isFileWord(input, i, end) {
 			return true
 		}
-		if tokenEquals(input, i, end, "show") {
+		if afterShow && isListWord(input, i, end) {
+			return true
+		}
+		afterShow = tokenEquals(input, i, end, "show")
+		if afterShow {
 			seenShow = true
 		}
 		i = j
@@ -157,25 +164,60 @@ func isSentencePunct(c byte) bool {
 	return false
 }
 
-// startsWithList reports whether the first whitespace-separated token is an
-// explicit list command, so "list files named delete.txt" lists instead of
-// treating a filename as a file action.
+// startsWithList reports whether the first command verb in the input is a
+// list command. Polite prefixes are skipped, so "please list files in
+// delete.txt" lists instead of treating a keyword inside the file name as
+// the action.
 func startsWithList(input []byte) bool {
-	i := 0
-	for i < len(input) && isPlannerSpace(input[i]) {
-		i++
+	for i := 0; i < len(input); {
+		if isPlannerSpace(input[i]) {
+			i++
+			continue
+		}
+		j := i
+		for j < len(input) && !isPlannerSpace(input[j]) {
+			j++
+		}
+		end := j
+		for end > i && isSentencePunct(input[end-1]) {
+			end--
+		}
+		if isCommandWord(input, i, end) {
+			return tokenEquals(input, i, end, "list") || tokenEquals(input, i, end, "ls")
+		}
+		i = j
 	}
-	j := i
-	for j < len(input) && !isPlannerSpace(input[j]) {
-		j++
-	}
-	return tokenEquals(input, i, j, "list") || tokenEquals(input, i, j, "ls")
+	return false
+}
+
+func isCommandWord(text []byte, start, end int) bool {
+	return tokenEquals(text, start, end, "ls") ||
+		tokenEquals(text, start, end, "list") ||
+		tokenEquals(text, start, end, "delete") ||
+		tokenEquals(text, start, end, "remove") ||
+		tokenEquals(text, start, end, "read") ||
+		tokenEquals(text, start, end, "cat") ||
+		tokenEquals(text, start, end, "stat") ||
+		tokenEquals(text, start, end, "status") ||
+		tokenEquals(text, start, end, "show") ||
+		tokenEquals(text, start, end, "help") ||
+		tokenEquals(text, start, end, "commands") ||
+		tokenEquals(text, start, end, "version") ||
+		tokenEquals(text, start, end, "ticks") ||
+		tokenEquals(text, start, end, "history") ||
+		tokenEquals(text, start, end, "memorymap") ||
+		tokenEquals(text, start, end, "mode")
 }
 
 func isListWord(text []byte, start, end int) bool {
 	return tokenEquals(text, start, end, "ls") ||
 		tokenEquals(text, start, end, "list") ||
 		tokenEquals(text, start, end, "file") ||
+		tokenEquals(text, start, end, "files")
+}
+
+func isFileWord(text []byte, start, end int) bool {
+	return tokenEquals(text, start, end, "file") ||
 		tokenEquals(text, start, end, "files")
 }
 
