@@ -105,12 +105,11 @@ jobs:
           version: v2.11.4
           args: --timeout=5m
 
-  build-run:
+  unit-tests:
     runs-on: ubuntu-latest
 
     permissions:
       contents: read
-      packages: write 
 
     steps:
       - name: Checkout
@@ -123,6 +122,16 @@ jobs:
 
       - name: Run Unit Tests
         run: make test
+
+  build-iso:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
@@ -148,6 +157,25 @@ jobs:
         with:
           name: dav-go-os-iso
           path: build/dav-go-os.iso
+          if-no-files-found: error
+          overwrite: true
+
+  qemu-integration:
+    needs: build-iso
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dav-go-os-iso
+          path: build
 
       - name: Install QEMU
         run: sudo apt-get update && sudo apt-get install -y qemu-system-x86
