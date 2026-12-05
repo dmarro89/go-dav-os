@@ -1756,4 +1756,22 @@ func TestHistory_RingBufferAndDeduplication(t *testing.T) {
 			t.Fatalf("expected recent commands to remain in history, got %q", got)
 		}
 	})
+
+	t.Run("fatformat requires confirmation and can be cancelled", func(t *testing.T) {
+		Init()
+		terminal.ResetOutputForTesting()
+		setLineBuf("fatformat")
+		execute()
+		wantPrompt := "Warning: fatformat removes all existing files on the disk.\nConfirm? type: yes (or 'no' to cancel)\n"
+		if got := terminal.OutputForTesting(); got != wantPrompt {
+			t.Fatalf("fatformat prompt = %q, want %q", got, wantPrompt)
+		}
+
+		terminal.ResetOutputForTesting()
+		setLineBuf("no")
+		execute()
+		if got := terminal.OutputForTesting(); got != "fatformat: cancelled\n" {
+			t.Fatalf("fatformat cancel output = %q, want %q", got, "fatformat: cancelled\n")
+		}
+	})
 }
