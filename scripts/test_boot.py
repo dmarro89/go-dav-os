@@ -357,7 +357,13 @@ def run_functional_suite(iso_path, disk_img, log_file):
         for name, keys in PUNCTUATION_KEYS.items():
             run_shell_case(process, log_file, f"layout {name}", f"layout: switched to {name}")
             run_shell_case(process, log_file, "echo a.b-c_d", "a.b-c_d> ", keys=keys)
-            run_shell_case(process, log_file, "write notes.txt hello", "ok> ", keys=keys)
+            run_shell_case(
+                process,
+                log_file,
+                "write notes.txt hello",
+                "warning: file saved in memory and will be lost on reboot.> ",
+                keys=keys,
+            )
             run_shell_case(process, log_file, "cat notes.txt", "hello> ", keys=keys)
             run_shell_case(process, log_file, "rm notes.txt", "ok> ", keys=keys)
 
