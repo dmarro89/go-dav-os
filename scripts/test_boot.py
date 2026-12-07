@@ -60,7 +60,7 @@ def run_history_navigation_case(process, log_file):
     # Type "he", Up (shows "version"), Down (draft "he" returns), finish "lp".
     offset = os.path.getsize(log_file)
     send_keys(process, "h", "e", "up", "down", "l", "p", "ret")
-    if not check_log_for("Commands:", log_file, timeout=6, offset=offset):
+    if not check_log_for("Try it now:", log_file, timeout=6, offset=offset):
         fail_with_log("Draft was not restored after Up then Down.", process, log_file)
     print("Test Passed: history navigation and draft restore.")
 
