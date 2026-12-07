@@ -1665,6 +1665,39 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 	})
 }
 
+// TestFatcreateNameLengthLimit covers issue #234: a name longer than 8
+// characters must be rejected before any file is created, while a name of
+// exactly 8 characters still reaches fat16.CreateFile.
+func TestFatcreateNameLengthLimit(t *testing.T) {
+	terminal.Init()
+	fs.Init()
+	fs.SetupMockPFA()
+
+	t.Run("rejects name longer than 8 characters", func(t *testing.T) {
+		terminal.ResetOutputForTesting()
+		setLineBuf("fatcreate persistent hello")
+		execute()
+		// Exact match: the testing stub of fat16.CreateFile would append
+		// "Failed to create file" if creation were still attempted.
+		want := "fatcreate: name too long (max 8 characters)\n"
+		if got := terminal.OutputForTesting(); got != want {
+			t.Fatalf("fatcreate output = %q, expected %q", got, want)
+		}
+	})
+
+	t.Run("8-character name still reaches CreateFile", func(t *testing.T) {
+		terminal.ResetOutputForTesting()
+		setLineBuf("fatcreate abcdefgh hi")
+		execute()
+		// The testing stub of fat16.CreateFile returns false, so an
+		// accepted name ends at the generic failure message.
+		want := "Failed to create file\n"
+		if got := terminal.OutputForTesting(); got != want {
+			t.Fatalf("fatcreate output = %q, expected %q", got, want)
+		}
+	})
+}
+
 func TestExecute_SuggestionsAndUnknown(t *testing.T) {
 	terminal.Init()
 

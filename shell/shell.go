@@ -758,7 +758,8 @@ func execute() {
 
 		nameLen := a1e - a1s
 		if nameLen > 8 {
-			nameLen = 8
+			terminal.Print("fatcreate: name too long (max 8 characters)\n")
+			return
 		}
 		for i := 0; i < nameLen; i++ {
 			c := lineBuf[a1s+i]
