@@ -944,6 +944,9 @@ func TestBridgeResponseDecodingIsFailClosed(t *testing.T) {
 	}
 }
 
+// TestExecuteHelpListsImplementedCommands covers issue #238: help groups
+// every implemented command by user intent, keeps each command's syntax,
+// points at a runnable example and the agent, and fits the 80-column console.
 func TestExecuteHelpListsImplementedCommands(t *testing.T) {
 	terminal.Init()
 	terminal.ResetOutputForTesting()
@@ -952,9 +955,44 @@ func TestExecuteHelpListsImplementedCommands(t *testing.T) {
 	execute()
 
 	got := terminal.OutputForTesting()
-	want := "Commands: help, history, clear, echo, ticks, uptime, mem, mmap, mmapmax, pfa, alloc, free, ls, write, cat, rm, stat, disk, fatinit, fatformat, fatinfo, fatls, fatcreate, fatread, layout, version, run, agent\n"
-	if got != want {
-		t.Fatalf("help output = %q, expected %q", got, want)
+
+	groups := []string{
+		"Work with temporary files (RAM, lost on reboot):",
+		"Save files across reboots (FAT16 disk):",
+		"Use the shell and check system status:",
+		"Inspect memory and disk:",
+	}
+	for _, group := range groups {
+		if !strings.Contains(got, group+"\n") {
+			t.Errorf("help output missing group %q", group)
+		}
+	}
+
+	commands := []string{
+		"help", "history", "clear", "echo", "ticks", "uptime",
+		"mem", "mmap", "mmapmax", "pfa", "alloc", "free",
+		"ls", "write", "cat", "rm", "stat", "disk",
+		"fatinit", "fatformat", "fatinfo", "fatls", "fatcreate", "fatread",
+		"layout", "version", "run", "agent",
+	}
+	for _, cmd := range commands {
+		// Commands appear either at the start of an indented line or
+		// after " / " when two related commands share one line.
+		if !strings.Contains(got, "  "+cmd) && !strings.Contains(got, " / "+cmd) {
+			t.Errorf("help output missing command %q", cmd)
+		}
+	}
+
+	for _, pointer := range []string{"run hello", "agent help"} {
+		if !strings.Contains(got, pointer) {
+			t.Errorf("help output missing pointer %q", pointer)
+		}
+	}
+
+	for _, line := range strings.Split(got, "\n") {
+		if len(line) > 80 {
+			t.Errorf("help line wider than 80 columns (%d): %q", len(line), line)
+		}
 	}
 }
 
@@ -1369,7 +1407,7 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 		terminal.ResetOutputForTesting()
 		setLineBuf("help")
 		execute()
-		wantPrefix := "Commands: help, history, clear, echo"
+		wantPrefix := "Try it now:\n"
 		if got := terminal.OutputForTesting(); !strings.HasPrefix(got, wantPrefix) {
 			t.Fatalf("expected help output to start with %q, got %q", wantPrefix, got)
 		}

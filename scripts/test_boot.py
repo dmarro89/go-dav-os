@@ -305,7 +305,7 @@ def run_functional_suite(iso_path, disk_img, log_file):
         run_agent_transport_probe(process, log_file, serial_socket)
 
         test_cases = [
-            ("help", ["Commands:", "agent"]),
+            ("help", ["Work with temporary files", "Save files across reboots", "run hello", "agent help"]),
             ("version", ["DavOS 0.6.0 (64bit)"]),
             ("write notes hello", ["warning: file saved in memory and will be lost on reboot.> "]),
             ("cat notes", ["hello>"]),
