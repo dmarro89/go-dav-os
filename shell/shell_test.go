@@ -989,10 +989,16 @@ func TestExecuteHelpListsImplementedCommands(t *testing.T) {
 		}
 	}
 
-	for _, line := range strings.Split(got, "\n") {
+	lines := strings.Split(got, "\n")
+	for _, line := range lines {
 		if len(line) > 80 {
 			t.Errorf("help line wider than 80 columns (%d): %q", len(line), line)
 		}
+	}
+	// The VGA console shows 25 rows; leave room for the echoed command
+	// and the next prompt so the first group does not scroll away.
+	if len(lines)-1 > 22 {
+		t.Errorf("help output has %d lines, must fit the 25-row console with prompt", len(lines)-1)
 	}
 }
 
