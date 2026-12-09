@@ -1222,7 +1222,7 @@ func printAgentMessage(message agent.MessageKind) {
 	case agent.MessagePlannerSwitchedLLM:
 		terminal.Print("Planner switched to: llm")
 	case agent.MessageLLMModeNotConfigured:
-		terminal.Print("agent: llm bridge unavailable")
+		terminal.Print("agent: llm bridge unavailable (try: agent show files)")
 	case agent.MessageUnsupportedMode:
 		terminal.Print("agent: unsupported mode")
 	case agent.MessageLLMBridgeNotConfigured:
