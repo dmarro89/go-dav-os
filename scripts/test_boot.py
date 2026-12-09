@@ -264,10 +264,10 @@ def run_agent_bridge_suite(process, log_file, serial_socket):
         run_shell_case(process, log_file, "write notes keep", "warning: file saved in memory and will be lost on reboot.> ")
         bridge_case("agent ask show me the files", "notes  size=4", "agent: files listed")
         bridge_case("agent ask tell me a joke", "agent: no allowed action matched")
-        bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes")
+        bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes (or 'no' to cancel)")
         run_shell_case(process, log_file, "no", "agent: action cancelled")
         run_shell_case(process, log_file, "cat notes", "keep> ")
-        bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes")
+        bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes (or 'no' to cancel)")
         run_shell_case(process, log_file, "yes", "ok> ")
         bridge_case("agent ask show me the files", "agent: no files")
 
@@ -329,7 +329,7 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("agent show memorymap", ["base=0x", "agent: memory map shown"]),
             ("agent read notes", ["hello", "agent: file read"]),
             ("agent stat notes", ["page=0x", "size=5", "agent: file stat"]),
-            ("agent delete notes", ["Agent understood: delete file \"notes\"", "This action may remove data.", "Confirm? type: yes"]),
+            ("agent delete notes", ["Agent understood: delete file \"notes\"", "This action may remove data.", "Confirm? type: yes (or 'no' to cancel)"]),
             ("yes", ["ok> "]),
             ("agent show files", ["agent: no files"]),
             ("agent mode", ["Current planner: deterministic"]),

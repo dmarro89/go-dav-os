@@ -507,7 +507,7 @@ func TestExecuteAgentCommand(t *testing.T) {
 		{
 			name:  "delete notes",
 			input: "agent delete notes",
-			want:  "Agent understood: delete file \"notes\"\nThis action may remove data.\nConfirm? type: yes\n",
+			want:  "Agent understood: delete file \"notes\"\nThis action may remove data.\nConfirm? type: yes (or 'no' to cancel)\n",
 		},
 		{
 			name:  "missing stat argument",
@@ -1213,7 +1213,7 @@ func TestExecuteAgentCommandSuccessPaths(t *testing.T) {
 
 		execute()
 
-		want := "Agent understood: delete file \"test.txt\"\nThis action may remove data.\nConfirm? type: yes\n"
+		want := "Agent understood: delete file \"test.txt\"\nThis action may remove data.\nConfirm? type: yes (or 'no' to cancel)\n"
 		if got := terminal.OutputForTesting(); got != want {
 			t.Fatalf("execute(%q) output = %q, expected %q", "agent delete test.txt", got, want)
 		}
