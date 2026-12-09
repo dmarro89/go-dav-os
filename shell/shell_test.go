@@ -1603,6 +1603,14 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 		if got := terminal.OutputForTesting(); got != "rm: not found\n" {
 			t.Fatalf("rm non-existent output = %q", got)
 		}
+
+		// Ls when empty prints hint
+		terminal.ResetOutputForTesting()
+		setLineBuf("ls")
+		execute()
+		if got := terminal.OutputForTesting(); got != "(empty) Try: write notes hello\n" {
+			t.Fatalf("empty ls output = %q, expected empty-state hint", got)
+		}
 	})
 
 	t.Run("mem command missing and invalid arguments", func(t *testing.T) {

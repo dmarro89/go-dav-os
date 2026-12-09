@@ -497,11 +497,13 @@ func execute() {
 	}
 
 	if matchLiteral(cmdStart, cmdEnd, "ls") {
+		found := false
 		for i := 0; i < fs.MaxFiles(); i++ {
 			used, name, nameLen, size, page := fs.Entry(i)
 			if !used {
 				continue
 			}
+			found = true
 
 			printName(name, nameLen)
 			terminal.Print("  size=")
@@ -509,6 +511,9 @@ func execute() {
 			terminal.Print("  page=0x")
 			printHexU64(page)
 			terminal.PutRune('\n')
+		}
+		if !found {
+			terminal.Print("(empty) Try: write notes hello\n")
 		}
 		return
 	}
