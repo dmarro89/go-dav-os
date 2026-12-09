@@ -997,8 +997,15 @@ func TestExecuteHelpListsImplementedCommands(t *testing.T) {
 	}
 	// The VGA console shows 25 rows; leave room for the echoed command
 	// and the next prompt so the first group does not scroll away.
-	if len(lines)-1 > 22 {
-		t.Errorf("help output has %d lines, must fit the 25-row console with prompt", len(lines)-1)
+	// Count physical rows: the console wraps after column 80 and the
+	// trailing newline then advances one more row, so an 80-column
+	// line uses two rows, not one.
+	rows := 0
+	for _, line := range lines[:len(lines)-1] {
+		rows += len(line)/80 + 1
+	}
+	if rows > 22 {
+		t.Errorf("help output uses %d console rows, must fit the 25-row console with prompt", rows)
 	}
 }
 
