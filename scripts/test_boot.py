@@ -225,7 +225,10 @@ def read_fat_listing(process, log_file):
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
         output = read_log(log_file, offset)
-        if output.endswith(">"):
+        # The shell prompt is "> " (trailing space); wait until it follows
+        # the listing so the captured text is complete.
+        marker = output.find("Root Directory:")
+        if marker != -1 and ">" in output[marker:]:
             return output
         time.sleep(0.05)
     fail_with_log("fatls output did not finish with a prompt.", process, log_file)
