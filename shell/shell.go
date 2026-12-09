@@ -862,7 +862,7 @@ func execute() {
 	if matchLiteral(cmdStart, cmdEnd, "run") {
 		a1s, a1e, ok := nextArg(cmdEnd, end)
 		if !ok {
-			terminal.Print("Usage: run <program>\n")
+			terminal.Print("Usage: run <program> (Try: run hello)\n")
 			return
 		}
 
@@ -1227,7 +1227,7 @@ func printAgentMessage(message agent.MessageKind) {
 	case agent.MessagePlannerSwitchedLLM:
 		terminal.Print("Planner switched to: llm")
 	case agent.MessageLLMModeNotConfigured:
-		terminal.Print("agent: llm bridge unavailable")
+		terminal.Print("agent: llm bridge unavailable (try: agent show files)")
 	case agent.MessageUnsupportedMode:
 		terminal.Print("agent: unsupported mode")
 	case agent.MessageLLMBridgeNotConfigured:

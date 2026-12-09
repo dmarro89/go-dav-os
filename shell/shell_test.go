@@ -532,7 +532,7 @@ func TestExecuteAgentCommand(t *testing.T) {
 		{
 			name:  "reject unavailable llm mode",
 			input: "agent mode llm",
-			want:  "agent: llm bridge unavailable\n",
+			want:  "agent: llm bridge unavailable (try: agent show files)\n",
 		},
 		{
 			name:  "failed switch keeps deterministic mode",
@@ -1640,7 +1640,7 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 		terminal.ResetOutputForTesting()
 		setLineBuf("run")
 		execute()
-		if got := terminal.OutputForTesting(); got != "Usage: run <program>\n" {
+		if got := terminal.OutputForTesting(); got != "Usage: run <program> (Try: run hello)\n" {
 			t.Fatalf("run missing arg output = %q", got)
 		}
 
