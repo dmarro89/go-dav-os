@@ -334,8 +334,9 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("agent mode", ["Current planner: deterministic"]),
             ("agent mode deterministic", ["Planner switched to: deterministic"]),
             ("agent llm status", ["LLM bridge: unavailable"]),
-            ("agent mode llm", ["agent: llm bridge unavailable"]),
+            ("agent mode llm", ["agent: llm bridge unavailable (try: agent show files)"]),
             ("agent mode", ["Current planner: deterministic"]),
+            ("agent show files", ["agent: no files"]),
             ("fatinit", ["FAT16: Invalid Signature. Run 'fatformat' first (only if you intend to initialize this disk).", "FAT16 Init Failed"]),
             ("fatformat", ["Warning: fatformat removes all existing files on the disk.", "Confirm? type: yes"]),
             ("no", ["fatformat: cancelled"]),
@@ -367,7 +368,13 @@ def run_functional_suite(iso_path, disk_img, log_file):
         for name, keys in PUNCTUATION_KEYS.items():
             run_shell_case(process, log_file, f"layout {name}", f"layout: switched to {name}")
             run_shell_case(process, log_file, "echo a.b-c_d", "a.b-c_d> ", keys=keys)
-            run_shell_case(process, log_file, "write notes.txt hello", "ok> ", keys=keys)
+            run_shell_case(
+                process,
+                log_file,
+                "write notes.txt hello",
+                "warning: file saved in memory and will be lost on reboot.> ",
+                keys=keys,
+            )
             run_shell_case(process, log_file, "cat notes.txt", "hello> ", keys=keys)
             run_shell_case(process, log_file, "rm notes.txt", "ok> ", keys=keys)
 
