@@ -1,10 +1,10 @@
 package fat16
 
-// ClusterToSector converts a FAT16 cluster number to an LBA sector
+// ClusterToSector converts a FAT16 cluster number to an LBA sector.
+// It keeps the pre-extraction arithmetic for reserved clusters (0 and 1
+// wrap through the uint16 subtraction, as before); rejecting invalid
+// clusters is a separate change.
 func ClusterToSector(dataStart uint32, secPerClust uint8, cluster uint16) uint32 {
-	if cluster < 2 {
-		return dataStart // Fallback for invalid cluster
-	}
 	return dataStart + uint32(cluster-2)*uint32(secPerClust)
 }
 

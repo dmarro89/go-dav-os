@@ -42,6 +42,11 @@ func TestMatchName(t *testing.T) {
 	if MatchName(entry, &badName, &ext) {
 		t.Errorf("expected mismatch on name to fail")
 	}
+
+	// Entry shorter than the 11-byte 8.3 name must not match
+	if MatchName(entry[:10], &name, &ext) {
+		t.Errorf("expected short entry to fail")
+	}
 }
 
 func TestParseEntry(t *testing.T) {
@@ -61,5 +66,11 @@ func TestParseEntry(t *testing.T) {
 	}
 	if size != 0xDEADBEEF {
 		t.Errorf("expected size 0xDEADBEEF, got 0x%X", size)
+	}
+
+	// Entry shorter than 32 bytes parses as zero values
+	cluster, size = ParseEntry(entry[:31])
+	if cluster != 0 || size != 0 {
+		t.Errorf("expected short entry to return 0,0, got 0x%X,%d", cluster, size)
 	}
 }
