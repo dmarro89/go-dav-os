@@ -218,6 +218,19 @@ def run_shell_case(process, log_file, command, *expected_outputs, timeout=6, key
     return offset
 
 
+def read_fat_listing(process, log_file):
+    """Run fatls and return the console text it printed, prompt included."""
+    offset = os.path.getsize(log_file)
+    run_shell_case(process, log_file, "fatls", "Root Directory:")
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        output = read_log(log_file, offset)
+        if output.endswith(">"):
+            return output
+        time.sleep(0.05)
+    fail_with_log("fatls output did not finish with a prompt.", process, log_file)
+
+
 def reply_to_bridge_request(transport, provider, fault):
     payload = transport.receive(time.monotonic() + 8)
     if fault == "timeout":
@@ -345,7 +358,6 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("yes", ["FAT16 Formatted"]),
             ("fatinit", ["FAT16 Initialized"]),
             ("fatcreate test hi", ["File created"]),
-            ("fatcreate persistent hello", ["fatcreate: name too long (max 8 characters)"]),
             ("fatls", ["TEST"]),
             ("fatread test", ["hi"]),
             ("fatformat", ["Confirm? type: yes"]),
@@ -366,6 +378,23 @@ def run_functional_suite(iso_path, disk_img, log_file):
 
         for cmd_text, expected_outputs in test_cases:
             run_shell_case(process, log_file, cmd_text, *expected_outputs)
+
+        # Issue #234: a rejected over-long name must leave the FAT directory
+        # unchanged, so compare the real listing before and after the command.
+        before_listing = read_fat_listing(process, log_file)
+        run_shell_case(
+            process,
+            log_file,
+            "fatcreate persistent hello",
+            "fatcreate: name too long (max 8 characters)",
+        )
+        after_listing = read_fat_listing(process, log_file)
+        if before_listing != after_listing:
+            fail_with_log(
+                "Rejected fatcreate changed the FAT directory.",
+                process,
+                log_file,
+            )
 
         run_history_navigation_case(process, log_file)
 
