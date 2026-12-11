@@ -340,7 +340,24 @@ func execute() {
 	}
 
 	if matchLiteral(cmdStart, cmdEnd, commandHelp) {
-		terminal.Print("Commands: help, history, clear, echo, ticks, uptime, mem, mmap, mmapmax, pfa, alloc, free, ls, write, cat, rm, stat, disk, fatinit, fatformat, fatinfo, fatls, fatcreate, fatread, layout, version, run, agent\n")
+		terminal.Print("Try it now:\n")
+		terminal.Print("  run hello              run the demo program\n")
+		terminal.Print("  agent help             list agent commands\n")
+		terminal.Print("\n")
+		terminal.Print("Work with temporary files (RAM, lost on reboot):\n")
+		terminal.Print("  write <name> <text...>  cat <name>  ls  rm <name>  stat <name>\n")
+		terminal.Print("\n")
+		terminal.Print("Save files across reboots (FAT16 disk):\n")
+		terminal.Print("  fatinit  fatformat  fatinfo  fatls\n")
+		terminal.Print("  fatcreate <filename> <content>  fatread <filename>\n")
+		terminal.Print("\n")
+		terminal.Print("Use the shell and check system status:\n")
+		terminal.Print("  help  history  echo <text...>  clear  layout [us|it]\n")
+		terminal.Print("  version  ticks  uptime\n")
+		terminal.Print("\n")
+		terminal.Print("Inspect memory and disk:\n")
+		terminal.Print("  mem <hex_addr> [len]  mmap  mmapmax  pfa  alloc  free <hex_addr>\n")
+		terminal.Print("  disk <read|write> <lba> [text]\n")
 		return
 	}
 
