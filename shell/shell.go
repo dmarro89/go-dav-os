@@ -170,6 +170,7 @@ func Init() {
 	lineLen = 0
 	historyPos = -1
 	savedLineLen = 0
+	fatFormatPending = false
 	agentContext = agent.Context{}
 	terminal.Print("Welcome to " + osName + " " + osVersion + "\n")
 	terminal.Print(prompt)
@@ -264,10 +265,24 @@ func FeedRune(r rune) {
 }
 
 var targetLayout string
+var fatFormatPending bool
 
 func execute() {
 	start := trimLeft(0, lineLen)
 	end := trimRight(start, lineLen)
+	if fatFormatPending {
+		fatFormatPending = false
+		if start < end && matchLiteral(start, end, "yes") {
+			if fat16.Format() {
+				terminal.Print("FAT16 Formatted\n")
+			} else {
+				terminal.Print("FAT16 Format Failed\n")
+			}
+		} else {
+			terminal.Print("fatformat: cancelled\n")
+		}
+		return
+	}
 	if agentContext.ConfirmationPending {
 		message := runtimeAgent.ConfirmActionMessage(start < end && matchLiteral(start, end, "yes"), &agentContext)
 		printAgentMessage(message)
@@ -325,7 +340,24 @@ func execute() {
 	}
 
 	if matchLiteral(cmdStart, cmdEnd, commandHelp) {
-		terminal.Print("Commands: help, history, clear, echo, ticks, uptime, mem, mmap, mmapmax, pfa, alloc, free, ls, write, cat, rm, stat, disk, fatinit, fatformat, fatinfo, fatls, fatcreate, fatread, layout, version, run, agent\n")
+		terminal.Print("Try it now:\n")
+		terminal.Print("  run hello              run the demo program\n")
+		terminal.Print("  agent help             list agent commands\n")
+		terminal.Print("\n")
+		terminal.Print("Work with temporary files (RAM, lost on reboot):\n")
+		terminal.Print("  write <name> <text...>  cat <name>  ls  rm <name>  stat <name>\n")
+		terminal.Print("\n")
+		terminal.Print("Save files across reboots (FAT16 disk):\n")
+		terminal.Print("  fatinit  fatformat  fatinfo  fatls\n")
+		terminal.Print("  fatcreate <filename> <content>  fatread <filename>\n")
+		terminal.Print("\n")
+		terminal.Print("Use the shell and check system status:\n")
+		terminal.Print("  help  history  echo <text...>  clear  layout [us|it]\n")
+		terminal.Print("  version  ticks  uptime\n")
+		terminal.Print("\n")
+		terminal.Print("Inspect memory and disk:\n")
+		terminal.Print("  mem <hex_addr> [len]  mmap  mmapmax  pfa  alloc  free <hex_addr>\n")
+		terminal.Print("  disk <read|write> <lba> [text]\n")
 		return
 	}
 
@@ -497,11 +529,13 @@ func execute() {
 	}
 
 	if matchLiteral(cmdStart, cmdEnd, "ls") {
+		found := false
 		for i := 0; i < fs.MaxFiles(); i++ {
 			used, name, nameLen, size, page := fs.Entry(i)
 			if !used {
 				continue
 			}
+			found = true
 
 			printName(name, nameLen)
 			terminal.Print("  size=")
@@ -509,6 +543,9 @@ func execute() {
 			terminal.Print("  page=0x")
 			printHexU64(page)
 			terminal.PutRune('\n')
+		}
+		if !found {
+			terminal.Print("(empty) Try: write notes hello\n")
 		}
 		return
 	}
@@ -703,11 +740,8 @@ func execute() {
 	}
 
 	if matchLiteral(cmdStart, cmdEnd, "fatformat") {
-		if fat16.Format() {
-			terminal.Print("FAT16 Formatted\n")
-		} else {
-			terminal.Print("FAT16 Format Failed\n")
-		}
+		fatFormatPending = true
+		terminal.Print("Warning: fatformat removes all existing files on the disk.\nConfirm? type: yes (or 'no' to cancel)\n")
 		return
 	}
 
@@ -1161,7 +1195,7 @@ func printAgentMessage(message agent.MessageKind) {
 	case agent.MessageActionDataInvalid:
 		terminal.Print("agent: action data is invalid")
 	case agent.MessageConfirmationRequired:
-		terminal.Print("This action may remove data.\nConfirm? type: yes")
+		terminal.Print("This action may remove data.\nConfirm? type: yes (or 'no' to cancel)")
 	case agent.MessageActionCancelled:
 		terminal.Print("agent: action cancelled")
 	case agent.MessageExecutorNotConfigured:
@@ -1222,7 +1256,7 @@ func printAgentMessage(message agent.MessageKind) {
 	case agent.MessagePlannerSwitchedLLM:
 		terminal.Print("Planner switched to: llm")
 	case agent.MessageLLMModeNotConfigured:
-		terminal.Print("agent: llm bridge unavailable")
+		terminal.Print("agent: llm bridge unavailable (try: agent show files)")
 	case agent.MessageUnsupportedMode:
 		terminal.Print("agent: unsupported mode")
 	case agent.MessageLLMBridgeNotConfigured:
