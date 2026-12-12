@@ -508,7 +508,7 @@ func TestExecuteAgentCommand(t *testing.T) {
 		{
 			name:  "delete notes",
 			input: "agent delete notes",
-			want:  "Agent understood: delete file \"notes\"\nThis action may remove data.\nConfirm? type: yes\n",
+			want:  "Agent understood: delete file \"notes\"\nThis action may remove data.\nConfirm? type: yes (or 'no' to cancel)\n",
 		},
 		{
 			name:  "missing stat argument",
@@ -533,7 +533,7 @@ func TestExecuteAgentCommand(t *testing.T) {
 		{
 			name:  "reject unavailable llm mode",
 			input: "agent mode llm",
-			want:  "agent: llm bridge unavailable\n",
+			want:  "agent: llm bridge unavailable (try: agent show files)\n",
 		},
 		{
 			name:  "failed switch keeps deterministic mode",
@@ -945,6 +945,9 @@ func TestBridgeResponseDecodingIsFailClosed(t *testing.T) {
 	}
 }
 
+// TestExecuteHelpListsImplementedCommands covers issue #238: help groups
+// every implemented command by user intent, keeps each command's syntax,
+// points at a runnable example and the agent, and fits the 80-column console.
 func TestExecuteHelpListsImplementedCommands(t *testing.T) {
 	terminal.Init()
 	terminal.ResetOutputForTesting()
@@ -953,9 +956,57 @@ func TestExecuteHelpListsImplementedCommands(t *testing.T) {
 	execute()
 
 	got := terminal.OutputForTesting()
-	want := "Commands: help, history, clear, echo, ticks, uptime, mem, mmap, mmapmax, pfa, alloc, free, ls, write, cat, rm, stat, disk, fatinit, fatformat, fatinfo, fatls, fatcreate, fatread, layout, version, run, agent\n"
-	if got != want {
-		t.Fatalf("help output = %q, expected %q", got, want)
+
+	groups := []string{
+		"Work with temporary files (RAM, lost on reboot):",
+		"Save files across reboots (FAT16 disk):",
+		"Use the shell and check system status:",
+		"Inspect memory and disk:",
+	}
+	for _, group := range groups {
+		if !strings.Contains(got, group+"\n") {
+			t.Errorf("help output missing group %q", group)
+		}
+	}
+
+	commands := []string{
+		"help", "history", "clear", "echo", "ticks", "uptime",
+		"mem", "mmap", "mmapmax", "pfa", "alloc", "free",
+		"ls", "write", "cat", "rm", "stat", "disk",
+		"fatinit", "fatformat", "fatinfo", "fatls", "fatcreate", "fatread",
+		"layout", "version", "run", "agent",
+	}
+	for _, cmd := range commands {
+		// Commands appear either at the start of an indented line or
+		// after " / " when two related commands share one line.
+		if !strings.Contains(got, "  "+cmd) && !strings.Contains(got, " / "+cmd) {
+			t.Errorf("help output missing command %q", cmd)
+		}
+	}
+
+	for _, pointer := range []string{"run hello", "agent help"} {
+		if !strings.Contains(got, pointer) {
+			t.Errorf("help output missing pointer %q", pointer)
+		}
+	}
+
+	lines := strings.Split(got, "\n")
+	for _, line := range lines {
+		if len(line) > 80 {
+			t.Errorf("help line wider than 80 columns (%d): %q", len(line), line)
+		}
+	}
+	// The VGA console shows 25 rows; leave room for the echoed command
+	// and the next prompt so the first group does not scroll away.
+	// Count physical rows: the console wraps after column 80 and the
+	// trailing newline then advances one more row, so an 80-column
+	// line uses two rows, not one.
+	rows := 0
+	for _, line := range lines[:len(lines)-1] {
+		rows += len(line)/80 + 1
+	}
+	if rows > 22 {
+		t.Errorf("help output uses %d console rows, must fit the 25-row console with prompt", rows)
 	}
 }
 
@@ -1214,7 +1265,7 @@ func TestExecuteAgentCommandSuccessPaths(t *testing.T) {
 
 		execute()
 
-		want := "Agent understood: delete file \"test.txt\"\nThis action may remove data.\nConfirm? type: yes\n"
+		want := "Agent understood: delete file \"test.txt\"\nThis action may remove data.\nConfirm? type: yes (or 'no' to cancel)\n"
 		if got := terminal.OutputForTesting(); got != want {
 			t.Fatalf("execute(%q) output = %q, expected %q", "agent delete test.txt", got, want)
 		}
@@ -1525,7 +1576,7 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 		terminal.ResetOutputForTesting()
 		setLineBuf("help")
 		execute()
-		wantPrefix := "Commands: help, history, clear, echo"
+		wantPrefix := "Try it now:\n"
 		if got := terminal.OutputForTesting(); !strings.HasPrefix(got, wantPrefix) {
 			t.Fatalf("expected help output to start with %q, got %q", wantPrefix, got)
 		}
@@ -1707,8 +1758,8 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 		terminal.ResetOutputForTesting()
 		setLineBuf("write notes.txt hello filesystem")
 		execute()
-		if got := terminal.OutputForTesting(); got != "ok\n" {
-			t.Fatalf("write output = %q, expected ok", got)
+		if got := terminal.OutputForTesting(); got != "warning: file saved in memory and will be lost on reboot.\n" {
+			t.Fatalf("write output = %q, expected `warning: file saved in memory and will be lost on reboot.`", got)
 		}
 
 		// Stat file
@@ -1759,6 +1810,14 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 		if got := terminal.OutputForTesting(); got != "rm: not found\n" {
 			t.Fatalf("rm non-existent output = %q", got)
 		}
+
+		// Ls when empty prints hint
+		terminal.ResetOutputForTesting()
+		setLineBuf("ls")
+		execute()
+		if got := terminal.OutputForTesting(); got != "(empty) Try: write notes hello\n" {
+			t.Fatalf("empty ls output = %q, expected empty-state hint", got)
+		}
 	})
 
 	t.Run("mem command missing and invalid arguments", func(t *testing.T) {
@@ -1788,7 +1847,7 @@ func TestExecute_BuiltinCommands(t *testing.T) {
 		terminal.ResetOutputForTesting()
 		setLineBuf("run")
 		execute()
-		if got := terminal.OutputForTesting(); got != "Usage: run <program>\n" {
+		if got := terminal.OutputForTesting(); got != "Usage: run <program> (Try: run hello)\n" {
 			t.Fatalf("run missing arg output = %q", got)
 		}
 
@@ -1910,6 +1969,24 @@ func TestHistory_RingBufferAndDeduplication(t *testing.T) {
 		// Recent command cmd Z should still be present
 		if !strings.Contains(got, "cmd Z") {
 			t.Fatalf("expected recent commands to remain in history, got %q", got)
+		}
+	})
+
+	t.Run("fatformat requires confirmation and can be cancelled", func(t *testing.T) {
+		Init()
+		terminal.ResetOutputForTesting()
+		setLineBuf("fatformat")
+		execute()
+		wantPrompt := "Warning: fatformat removes all existing files on the disk.\nConfirm? type: yes (or 'no' to cancel)\n"
+		if got := terminal.OutputForTesting(); got != wantPrompt {
+			t.Fatalf("fatformat prompt = %q, want %q", got, wantPrompt)
+		}
+
+		terminal.ResetOutputForTesting()
+		setLineBuf("no")
+		execute()
+		if got := terminal.OutputForTesting(); got != "fatformat: cancelled\n" {
+			t.Fatalf("fatformat cancel output = %q, want %q", got, "fatformat: cancelled\n")
 		}
 	})
 }
