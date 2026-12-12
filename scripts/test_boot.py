@@ -60,7 +60,7 @@ def run_history_navigation_case(process, log_file):
     # Type "he", Up (shows "version"), Down (draft "he" returns), finish "lp".
     offset = os.path.getsize(log_file)
     send_keys(process, "h", "e", "up", "down", "l", "p", "ret")
-    if not check_log_for("Commands:", log_file, timeout=6, offset=offset):
+    if not check_log_for("Try it now:", log_file, timeout=6, offset=offset):
         fail_with_log("Draft was not restored after Up then Down.", process, log_file)
     print("Test Passed: history navigation and draft restore.")
 
@@ -264,10 +264,10 @@ def run_agent_bridge_suite(process, log_file, serial_socket):
         run_shell_case(process, log_file, "write notes keep", "warning: file saved in memory and will be lost on reboot.> ")
         bridge_case("agent ask show me the files", "notes  size=4", "agent: files listed")
         bridge_case("agent ask tell me a joke", "agent: no allowed action matched")
-        bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes")
+        bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes (or 'no' to cancel)")
         run_shell_case(process, log_file, "no", "agent: action cancelled")
         run_shell_case(process, log_file, "cat notes", "keep> ")
-        bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes")
+        bridge_case("agent ask delete notes", 'Agent understood: delete file "notes"', "Confirm? type: yes (or 'no' to cancel)")
         run_shell_case(process, log_file, "yes", "ok> ")
         bridge_case("agent ask show me the files", "agent: no files")
 
@@ -305,10 +305,11 @@ def run_functional_suite(iso_path, disk_img, log_file):
         run_agent_transport_probe(process, log_file, serial_socket)
 
         test_cases = [
-            ("help", ["Commands:", "agent"]),
+            ("help", ["Work with temporary files", "Save files across reboots", "run hello", "agent help"]),
             ("version", ["DavOS 0.6.0 (64bit)"]),
+            ("ls", ["(empty) Try: write notes hello"]),
             ("write notes hello", ["warning: file saved in memory and will be lost on reboot.> "]),
-            ("cat notes", ["hello>"]),
+            ("ls", ["notes  size=5"]),
             ("agent show files", ["notes  size=5", "agent: files listed"]),
             (
                 "agent context",
@@ -328,20 +329,31 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("agent show memorymap", ["base=0x", "agent: memory map shown"]),
             ("agent read notes", ["hello", "agent: file read"]),
             ("agent stat notes", ["page=0x", "size=5", "agent: file stat"]),
-            ("agent delete notes", ["Agent understood: delete file \"notes\"", "This action may remove data.", "Confirm? type: yes"]),
+            ("agent delete notes", ["Agent understood: delete file \"notes\"", "This action may remove data.", "Confirm? type: yes (or 'no' to cancel)"]),
             ("yes", ["ok> "]),
             ("agent show files", ["agent: no files"]),
             ("agent mode", ["Current planner: deterministic"]),
             ("agent mode deterministic", ["Planner switched to: deterministic"]),
             ("agent llm status", ["LLM bridge: unavailable"]),
-            ("agent mode llm", ["agent: llm bridge unavailable"]),
+            ("agent mode llm", ["agent: llm bridge unavailable (try: agent show files)"]),
             ("agent mode", ["Current planner: deterministic"]),
+            ("agent show files", ["agent: no files"]),
             ("fatinit", ["FAT16: Invalid Signature. Run 'fatformat' first (only if you intend to initialize this disk).", "FAT16 Init Failed"]),
-            ("fatformat", ["FAT16 Formatted"]),
+            ("fatformat", ["Warning: fatformat removes all existing files on the disk.", "Confirm? type: yes"]),
+            ("no", ["fatformat: cancelled"]),
+            ("fatformat", ["Confirm? type: yes"]),
+            ("yes", ["FAT16 Formatted"]),
             ("fatinit", ["FAT16 Initialized"]),
             ("fatcreate test hi", ["File created"]),
             ("fatls", ["TEST"]),
             ("fatread test", ["hi"]),
+            ("fatformat", ["Confirm? type: yes"]),
+            ("no", ["fatformat: cancelled"]),
+            ("fatread test", ["hi"]),
+            ("fatformat", ["Confirm? type: yes"]),
+            ("yes", ["FAT16 Formatted"]),
+            ("fatinit", ["FAT16 Initialized"]),
+            ("fatread test", ["File not found"]),
             ("layout", ["current layout:"]),
             ("layout us", ["layout: switched to us"]),
             ("layout it", ["layout: switched to it"]),
