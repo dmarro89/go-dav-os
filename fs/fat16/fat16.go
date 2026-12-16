@@ -1,5 +1,3 @@
-//go:build !testing
-
 package fat16
 
 import (
@@ -26,6 +24,13 @@ var (
 
 	// Global buffer to avoid runtime.newobject (heap allocation)
 	fatBuf [512]byte
+
+	// Test mock hooks (always false in kernel builds; configured by stubs.go under -tags testing)
+	mockCreateFileActive bool
+	mockCreateFileErr    int
+	mockReadFileActive   bool
+	mockReadFileErr      int
+	mockReadFileSize     uint32
 )
 
 const (
@@ -248,13 +253,51 @@ func ListDir() {
 	}
 }
 
+func isValidFATByte(c byte) bool {
+	if c <= 0x20 || c >= 0x7F {
+		return false
+	}
+	switch c {
+	case '"', '*', '+', ',', '.', '/', ':', ';', '<', '=', '>', '?', '[', '\\', ']', '|':
+		return false
+	}
+	return true
+}
+
+func isValidFATSegment(seg []byte, requireNonEmpty bool) bool {
+	seenSpace := false
+	for i, c := range seg {
+		if c == ' ' {
+			if i == 0 && requireNonEmpty {
+				return false
+			}
+			seenSpace = true
+			continue
+		}
+		if seenSpace || !isValidFATByte(c) {
+			return false
+		}
+	}
+	return true
+}
+
+func isValidFATName(name *[8]byte, ext *[3]byte) bool {
+	if name == nil || ext == nil {
+		return false
+	}
+	return isValidFATSegment(name[:], true) && isValidFATSegment(ext[:], false)
+}
+
 // CreateFileWithErr creates a file in the root directory and returns an error code
 func CreateFileWithErr(name *[8]byte, ext *[3]byte, data *[512]byte, dataLen uint32) int {
 	if !initialized {
 		return ErrNotInitialized
 	}
-	if name == nil || name[0] == ' ' || name[0] == 0 {
+	if !isValidFATName(name, ext) {
 		return ErrInvalidName
+	}
+	if mockCreateFileActive {
+		return mockCreateFileErr
 	}
 
 	// Check if file with same name already exists
@@ -397,8 +440,11 @@ func ReadFileWithErr(name *[8]byte, ext *[3]byte, outBuf *[512]byte) (uint32, in
 	if !initialized {
 		return 0, ErrNotInitialized
 	}
-	if name == nil || name[0] == ' ' || name[0] == 0 {
+	if !isValidFATName(name, ext) {
 		return 0, ErrInvalidName
+	}
+	if mockReadFileActive {
+		return mockReadFileSize, mockReadFileErr
 	}
 
 	// Find file in root directory
@@ -507,7 +553,9 @@ func setFATEntry(cluster uint16, value uint16) bool {
 		return false
 	}
 	// FAT2
-	ata.WriteSector(fatStart+uint32(FatSz16)+sec, &fatBuf)
+	if !ata.WriteSector(fatStart+uint32(FatSz16)+sec, &fatBuf) {
+		return false
+	}
 
 	return true
 }
