@@ -219,17 +219,20 @@ def run_shell_case(process, log_file, command, *expected_outputs, timeout=6, key
 
 
 def read_fat_listing(process, log_file):
-    """Run fatls and return the console text it printed, prompt included."""
+    """Run fatls and return the directory listing from Root Directory onward."""
     offset = os.path.getsize(log_file)
     run_shell_case(process, log_file, "fatls", "Root Directory:")
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
         output = read_log(log_file, offset)
         # The shell prompt is "> " (trailing space); wait until it follows
-        # the listing so the captured text is complete.
+        # the listing and return only the listing body so any earlier prompt
+        # or command echo before "Root Directory:" cannot skew comparisons.
         marker = output.find("Root Directory:")
-        if marker != -1 and ">" in output[marker:]:
-            return output
+        if marker != -1:
+            prompt_idx = output.find("> ", marker)
+            if prompt_idx != -1:
+                return output[marker:prompt_idx]
         time.sleep(0.05)
     fail_with_log("fatls output did not finish with a prompt.", process, log_file)
 
@@ -389,7 +392,7 @@ def run_functional_suite(iso_path, disk_img, log_file):
             process,
             log_file,
             "fatcreate persistent hello",
-            "fatcreate: name too long (max 8 characters)",
+            "fatcreate: name too long (max 8 characters)> ",
         )
         after_listing = read_fat_listing(process, log_file)
         if before_listing != after_listing:
