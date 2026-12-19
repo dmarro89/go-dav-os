@@ -18,28 +18,18 @@ func getVidMem() *[VGAHeight][VGAWidth][2]byte {
 	return (*[VGAHeight][VGAWidth][2]byte)(unsafe.Pointer(videoMemoryAddr))
 }
 
-const (
-	ColorBlack     = 0
-	ColorLightGrey = 7
-)
-
 var (
 	column int
 	row    int
-	color  byte
 	vidMem *[VGAHeight][VGAWidth][2]byte
 )
 
 func Init() {
 	vidMem = getVidMem()
-	color = makeColor(ColorLightGrey, ColorBlack)
+	color = defaultColor
 	column = 0
 	row = 0
 	Clear()
-}
-
-func makeColor(fg, bg byte) byte {
-	return fg | (bg << 4)
 }
 
 func Clear() {
@@ -106,7 +96,7 @@ func scroll() {
 	}
 }
 
-func Print(s string) {
+func printText(s string) {
 	for i := 0; i < len(s); i++ {
 		putRune(rune(s[i]))
 	}

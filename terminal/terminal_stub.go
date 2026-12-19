@@ -5,6 +5,7 @@ package terminal
 var output string
 
 func Init() {
+	color = defaultColor
 	output = ""
 }
 
@@ -16,12 +17,12 @@ func PutRune(ch rune) {
 	output += string(ch)
 }
 
-func Print(s string) {
+func printText(s string) {
 	output += s
 }
 
 func PrintAt(col, row int, s string) {
-	Print(s)
+	printText(s)
 }
 
 func Backspace() {

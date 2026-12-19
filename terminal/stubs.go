@@ -12,6 +12,7 @@ func outb(port uint16, value byte) {}
 func debugChar(c byte) {}
 
 func Init() {
+	color = defaultColor
 	vgaBuffer = new([25][80]uint16)
 	cursorRow = 0
 	cursorCol = 0
@@ -35,7 +36,7 @@ func PutRune(ch rune) {
 	output += string(ch)
 }
 
-func Print(s string) {
+func printText(s string) {
 	output += s
 }
 
