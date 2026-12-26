@@ -2,36 +2,42 @@
 
 package fat16
 
-var (
-	BytesPerSec uint16
-	SecPerClust uint8
-	ReservedSec uint16
-	NumFATs     uint8
-	RootEntCnt  uint16
-	TotSec16    uint16
-	FatSz16     uint16
-	initialized bool
-)
+// SetMockCreateFileErr enables mock mode for CreateFileWithErr with the given status.
+func SetMockCreateFileErr(err int) {
+	mockCreateFileActive = true
+	mockCreateFileErr = err
+}
 
-const DirEntrySize = 32
+// SetMockReadFile enables mock mode for ReadFileWithErr with the given size and status.
+func SetMockReadFile(size uint32, err int) {
+	mockReadFileActive = true
+	mockReadFileSize = size
+	mockReadFileErr = err
+}
 
-func Init() bool {
+// SetInitializedForTesting overrides the FAT16 initialized flag for tests.
+func SetInitializedForTesting(init bool) {
+	initialized = init
+}
+
+// ResetForTesting restores default test state and clears mock overrides.
+func ResetForTesting() {
+	BytesPerSec = 0
+	SecPerClust = 0
+	ReservedSec = 0
+	NumFATs = 0
+	RootEntCnt = 0
+	TotSec16 = 0
+	FatSz16 = 0
+	fatStart = 0
+	rootStart = 0
+	dataStart = 0
+	rootSectors = 0
 	initialized = true
-	return true
-}
-
-func Format() bool {
-	return true
-}
-
-func Info() {}
-
-func ListDir() {}
-
-func CreateFile(name *[8]byte, ext *[3]byte, data *[512]byte, dataLen uint32) bool {
-	return false
-}
-
-func ReadFile(name *[8]byte, ext *[3]byte, outBuf *[512]byte) (uint32, bool) {
-	return 0, false
+	fatBuf = [512]byte{}
+	mockCreateFileActive = false
+	mockCreateFileErr = ErrFileNotFound
+	mockReadFileActive = false
+	mockReadFileErr = ErrFileNotFound
+	mockReadFileSize = 0
 }
