@@ -537,8 +537,9 @@ func execute() {
 			}
 			found = true
 
+			terminal.Print("\x1b[36m")
 			printName(name, nameLen)
-			terminal.Print("  size=")
+			terminal.Print("\x1b[0m  size=")
 			printUint(size)
 			terminal.Print("  page=0x")
 			printHexU64(page)
@@ -571,7 +572,7 @@ func execute() {
 			return
 		}
 
-		terminal.Print("warning: file saved in memory and will be lost on reboot.\n")
+		terminal.Print("\x1b[33mwarning: file saved in memory and will be lost on reboot.\x1b[0m\n")
 		return
 	}
 

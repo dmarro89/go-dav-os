@@ -309,7 +309,7 @@ def run_functional_suite(iso_path, disk_img, log_file):
             ("version", ["DavOS 0.6.0 (64bit)"]),
             ("ls", ["(empty) Try: write notes hello"]),
             ("write notes hello", ["warning: file saved in memory and will be lost on reboot.> "]),
-            ("ls", ["notes  size=5"]),
+            ("ls", ["notes  size=5  page=0x", "> "]),
             ("agent show files", ["notes  size=5", "agent: files listed"]),
             (
                 "agent context",
@@ -362,7 +362,9 @@ def run_functional_suite(iso_path, disk_img, log_file):
         ]
 
         for cmd_text, expected_outputs in test_cases:
-            run_shell_case(process, log_file, cmd_text, *expected_outputs)
+            offset = run_shell_case(process, log_file, cmd_text, *expected_outputs)
+            if cmd_text in ("write notes hello", "ls") and "\x1b" in read_log(log_file, offset):
+                fail_with_log(f"ANSI escape in debug output for {cmd_text!r}.", process, log_file)
 
         run_history_navigation_case(process, log_file)
 

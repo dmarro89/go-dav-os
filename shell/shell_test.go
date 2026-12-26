@@ -1834,3 +1834,47 @@ func TestHistory_RingBufferAndDeduplication(t *testing.T) {
 		}
 	})
 }
+
+func TestExecute_ColorsLsAndWriteOutput(t *testing.T) {
+	const (
+		cyan      = 0x03
+		yellow    = 0x0e
+		lightGrey = 0x07
+	)
+	terminal.Init()
+	fs.Init()
+	fs.SetupMockPFA()
+
+	assertAttrs := func(t *testing.T, out string, attrs []byte, text string, want byte) {
+		t.Helper()
+		i := strings.Index(out, text)
+		if i < 0 {
+			t.Fatalf("output %q does not contain %q", out, text)
+		}
+		for j := i; j < i+len(text); j++ {
+			if attrs[j] != want {
+				t.Fatalf("attribute of %q at byte %d = %#x, want %#x (output %q)", text, j-i, attrs[j], want, out)
+			}
+		}
+	}
+
+	terminal.ResetOutputForTesting()
+	setLineBuf("write notes hello")
+	execute()
+	out, attrs := terminal.OutputForTesting(), terminal.AttrsForTesting()
+	if len(attrs) != len(out) {
+		t.Fatalf("got %d attributes for %d bytes of output", len(attrs), len(out))
+	}
+	assertAttrs(t, out, attrs, "warning: file saved in memory and will be lost on reboot.", yellow)
+	assertAttrs(t, out, attrs, "\n", lightGrey)
+
+	terminal.ResetOutputForTesting()
+	setLineBuf("ls")
+	execute()
+	out, attrs = terminal.OutputForTesting(), terminal.AttrsForTesting()
+	if len(attrs) != len(out) {
+		t.Fatalf("got %d attributes for %d bytes of output", len(attrs), len(out))
+	}
+	assertAttrs(t, out, attrs, "notes", cyan)
+	assertAttrs(t, out, attrs, "  size=", lightGrey)
+}
